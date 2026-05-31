@@ -1,0 +1,37 @@
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 50px;
+    background: #f0f4f8;
+}
+
+h1 {
+    color: #2d3748;
+}
+
+.badge {
+    display: inline-block;
+    background: #48bb78;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: white;
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.status {
+    font-weight: bold;
+    color: #38a169;
+}
+
+.loading {
+    color: #718096;
+}

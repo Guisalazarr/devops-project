@@ -1,0 +1,113 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    name: Testes e Cobertura
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: app/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: ./app
+        run: npm ci
+
+      - name: Executar testes com cobertura
+        working-directory: ./app
+        run: npm test -- --ci --coverage
+
+      - name: Upload relatório de cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: app/coverage/
+
+  lint:
+    name: Qualidade de Código
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: app/package-lock.json
+
+      - name: Instalar dependências
+        working-directory: ./app
+        run: npm ci
+
+      - name: Verificar vulnerabilidades
+        working-directory: ./app
+        run: npm audit --audit-level=high
+
+  build:
+    name: Build Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - test
+      - lint
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Build da imagem Docker
+        run: docker build -t devops-app:${{ github.sha }} ./app
+
+      - name: Testar container
+        run: |
+          docker run -d -p 3000:3000 --name test-container devops-app:${{ github.sha }}
+
+          for i in {1..15}; do
+            if curl -f http://localhost:3000/health; then
+              echo "Aplicação disponível"
+              break
+            fi
+            sleep 2
+          done
+
+          curl -f http://localhost:3000/health
+
+          docker stop test-container
+          docker rm test-container
+
+  notify:
+    name: Notificação
+    runs-on: ubuntu-latest
+    needs:
+      - build
+    if: always()
+
+    steps:
+      - name: Status do pipeline
+        run: |
+          echo "Pipeline finalizado com status: ${{ needs.build.result }}"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Autor: ${{ github.actor }}"
+          echo "Data: $(date)"

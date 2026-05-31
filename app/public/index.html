@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>DevOps App</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <h1>DevOps App</h1>
+
+        <p class="badge">Pipeline CI Ativo</p>
+
+        <div class="card">
+            <h2>Mensagem da API</h2>
+            <p id="message" class="loading">Carregando...</p>
+            <p id="version"></p>
+        </div>
+
+        <div class="card">
+            <h2>Status da Aplicação</h2>
+            <p id="health" class="loading">Verificando...</p>
+            <p id="timestamp"></p>
+        </div>
+
+        <script src="app.js"></script>
+    </body>
+</html>
