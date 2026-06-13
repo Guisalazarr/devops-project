@@ -124,12 +124,14 @@ jobs:
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            # Garantir Docker instalado e rodando
-            if ! sudo systemctl is-active --quiet docker; then
-              sudo systemctl start docker
+            # Instalar Docker se não estiver presente
+            if ! command -v docker &> /dev/null; then
+              sudo yum install -y docker
             fi
+            sudo systemctl start docker
+            sudo systemctl enable docker
 
-            # Garantir docker-compose disponível
+            # Instalar docker-compose se não estiver presente
             if ! command -v docker-compose &> /dev/null; then
               sudo curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" \
                 -o /usr/local/bin/docker-compose
