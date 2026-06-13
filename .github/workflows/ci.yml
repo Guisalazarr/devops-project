@@ -131,17 +131,27 @@ jobs:
             sudo systemctl start docker
             sudo systemctl enable docker
 
-            # Instalar docker-compose se não estiver presente
-            if ! command -v docker-compose &> /dev/null; then
-              sudo curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" \
-                -o /usr/local/bin/docker-compose
-              sudo chmod +x /usr/local/bin/docker-compose
-            fi
-
             cd /home/ec2-user/devops-app
 
-            sudo docker-compose -f docker-compose.prod.yml up --build -d
+            # Build da imagem
+            sudo docker build -t devops-app ./app
 
+            # Parar e remover container anterior
+            sudo docker stop devops-app 2>/dev/null || true
+            sudo docker rm devops-app 2>/dev/null || true
+
+            # Iniciar novo container
+            sudo docker run -d \
+              --name devops-app \
+              --restart unless-stopped \
+              -p 3000:3000 \
+              -e NODE_ENV=production \
+              --log-driver json-file \
+              --log-opt max-size=10m \
+              --log-opt max-file=3 \
+              devops-app
+
+            # Health check
             for i in $(seq 1 30); do
               if curl -sf "http://localhost:3000/health" > /dev/null 2>&1; then
                 echo "Deploy concluído com sucesso!"
