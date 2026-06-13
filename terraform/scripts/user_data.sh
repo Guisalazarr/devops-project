@@ -1,26 +1,24 @@
 #!/bin/bash
 set -e
 
-# Atualizar sistema
-yum update -y
+log() {
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"
+}
 
-# Instalar Docker
-yum install -y docker
+log "=== Configurando servidor ==="
+
+yum update -y
+yum install -y docker curl git
 systemctl start docker
 systemctl enable docker
 usermod -aG docker ec2-user
 
-# Instalar Docker Compose
 curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" \
   -o /usr/local/bin/docker-compose
 chmod +x /usr/local/bin/docker-compose
+ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
 
-# Executar a aplicação
-docker pull ${docker_image}
-docker run -d \
-  --name devops-app \
-  --restart unless-stopped \
-  -p 3000:3000 \
-  ${docker_image}
+mkdir -p /home/ec2-user/devops-app
+chown ec2-user:ec2-user /home/ec2-user/devops-app
 
-echo "Aplicação iniciada com sucesso!"
+log "=== Servidor pronto para receber deploys via CI/CD ==="

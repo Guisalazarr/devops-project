@@ -130,9 +130,7 @@ resource "aws_instance" "app" {
   vpc_security_group_ids = [aws_security_group.app.id]
   key_name               = var.key_pair_name
 
-  user_data = templatefile("${path.module}/scripts/user_data.sh", {
-    docker_image = var.docker_image
-  })
+  user_data = file("${path.module}/scripts/user_data.sh")
 
   root_block_device {
     volume_size = 20

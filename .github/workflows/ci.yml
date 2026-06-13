@@ -1,4 +1,4 @@
-name: CI Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
@@ -96,18 +96,66 @@ jobs:
           docker stop test-container
           docker rm test-container
 
+  deploy:
+    name: Deploy para Produção
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Copiar arquivos para EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "app/,docker-compose.prod.yml"
+          target: "/home/ec2-user/devops-app"
+
+      - name: Build e deploy na EC2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /home/ec2-user/devops-app
+
+            docker compose -f docker-compose.prod.yml up --build -d
+
+            for i in $(seq 1 30); do
+              if curl -sf "http://localhost:3000/health" > /dev/null 2>&1; then
+                echo "Deploy concluído com sucesso!"
+                break
+              fi
+              echo "Aguardando... $i/30"
+              sleep 2
+            done
+
+            curl -sf "http://localhost:3000/health" || (echo "ERRO: Deploy falhou" && exit 1)
+
+            docker image prune -f
+
   notify:
     name: Notificação
     runs-on: ubuntu-latest
     needs:
       - build
+      - deploy
     if: always()
 
     steps:
       - name: Status do pipeline
         run: |
-          echo "Pipeline finalizado com status: ${{ needs.build.result }}"
+          echo "Pipeline finalizado"
           echo "Branch: ${{ github.ref_name }}"
           echo "Commit: ${{ github.sha }}"
           echo "Autor: ${{ github.actor }}"
           echo "Data: $(date)"
+          echo "Build:  ${{ needs.build.result }}"
+          echo "Deploy: ${{ needs.deploy.result }}"

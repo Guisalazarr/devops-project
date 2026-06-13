@@ -39,8 +39,3 @@ variable "ssh_allowed_cidr" {
   default     = "0.0.0.0/0"
 }
 
-variable "docker_image" {
-  description = "Imagem Docker da aplicação"
-  type        = string
-  default     = "seu-usuario/devops-app:latest"
-}
