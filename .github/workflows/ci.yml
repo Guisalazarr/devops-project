@@ -124,9 +124,21 @@ jobs:
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            # Garantir Docker instalado e rodando
+            if ! sudo systemctl is-active --quiet docker; then
+              sudo systemctl start docker
+            fi
+
+            # Garantir docker-compose disponível
+            if ! command -v docker-compose &> /dev/null; then
+              sudo curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" \
+                -o /usr/local/bin/docker-compose
+              sudo chmod +x /usr/local/bin/docker-compose
+            fi
+
             cd /home/ec2-user/devops-app
 
-            docker compose -f docker-compose.prod.yml up --build -d
+            sudo docker-compose -f docker-compose.prod.yml up --build -d
 
             for i in $(seq 1 30); do
               if curl -sf "http://localhost:3000/health" > /dev/null 2>&1; then
@@ -139,7 +151,7 @@ jobs:
 
             curl -sf "http://localhost:3000/health" || (echo "ERRO: Deploy falhou" && exit 1)
 
-            docker image prune -f
+            sudo docker image prune -f
 
   notify:
     name: Notificação
